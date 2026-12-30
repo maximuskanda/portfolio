@@ -1,0 +1,91 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Route maps from GPX</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+body{margin:0;padding:24px;background:#fff;color:#26332a;font:16px/1.5 Georgia,serif}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:20px}
+h1{font-weight:400;margin:0 auto 0 0}
+input{font:inherit}
+#maps{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+figure{margin:0;border:1px solid #66705f}
+.map{aspect-ratio:3/4}
+figcaption{text-align:center;padding:14px;letter-spacing:.08em;font-size:1.2rem}
+figcaption small{display:block;letter-spacing:0;font-size:.85rem}
+</style></head><body>
+<header><h1>Route maps</h1><input id="title" placeholder="Map title"><input id="file" type="file" accept=".gpx"></header>
+<p id="msg" role="status">Choose a GPX file to draw your maps.</p><div id="maps"></div>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js"></script>
+<script>
+const creamStyle = {"version":8,"sprite":"https://cdn.arcgis.com/sharing/rest/content/items/5e9b3685f4c24d8781073dd928ebda50/resources/sprites/sprite","glyphs":"https://basemaps.arcgis.com/arcgis/rest/services/World_Basemap_v2/VectorTileServer/resources/fonts/{fontstack}/{range}.pbf","sources":{"esri":{"type":"vector","maxzoom":16,"tiles":["https://basemaps.arcgis.com/arcgis/rest/services/World_Basemap_v2/VectorTileServer/tile/{z}/{y}/{x}.pbf"]}},"layers":[{"id":"background","type":"background","paint":{"background-color":"#ebe5d3"}},{"id":"Land","type":"fill","source":"esri","source-layer":"Land","layout":{},"paint":{"fill-color":"#ebe5d3"},"filter":["in","_symbol",0,1]},{"id":"Urban area","type":"fill","source":"esri","source-layer":"Urban area","layout":{},"paint":{"fill-color":"#eee8d9"},"minzoom":5,"maxzoom":15},{"id":"Openspace or forest","type":"fill","source":"esri","source-layer":"Openspace or forest","layout":{},"paint":{"fill-color":"#93ad7e"},"minzoom":7},{"id":"Admin0 forest or park","type":"fill","source":"esri","source-layer":"Admin0 forest or park","layout":{},"paint":{"fill-color":"#93ad7e"},"minzoom":7},{"id":"Admin1 forest or park","type":"fill","source":"esri","source-layer":"Admin1 forest or park","layout":{},"paint":{"fill-color":"#93ad7e"},"minzoom":7},{"id":"Park or farming","type":"fill","source":"esri","source-layer":"Park or farming","layout":{},"paint":{"fill-color":"#b0c294"},"minzoom":7},{"id":"Zoo","type":"fill","source":"esri","source-layer":"Zoo","layout":{},"paint":{"fill-color":"#b0c294"},"minzoom":7},{"id":"Airport","type":"fill","source":"esri","source-layer":"Airport","layout":{},"paint":{"fill-color":"#d5dbb7"},"minzoom":9},{"id":"Pedestrian","type":"fill","source":"esri","source-layer":"Pedestrian","layout":{},"paint":{"fill-color":"#eee8d9"},"minzoom":14},{"id":"SAOI Green openspace","type":"fill","source":"esri","source-layer":"Special area of interest","layout":{},"paint":{"fill-color":"#b0c294"},"filter":["==","_symbol",11],"minzoom":12},{"id":"SAOI Grass","type":"fill","source":"esri","source-layer":"Special area of interest","layout":{},"paint":{"fill-color":"#d5dbb7"},"filter":["==","_symbol",8],"minzoom":12},{"id":"SAOI Groundcover","type":"fill","source":"esri","source-layer":"Special area of interest","layout":{},"paint":{"fill-color":"#d5dbb7"},"filter":["==","_symbol",13],"minzoom":12},{"id":"SAOI Baseball","type":"fill","source":"esri","source-layer":"Special area of interest","layout":{},"paint":{"fill-color":"#d5dbb7"},"filter":["==","_symbol",1],"minzoom":12},{"id":"SAOI Field exterior","type":"fill","source":"esri","source-layer":"Special area of interest","layout":{},"paint":{"fill-color":"#d5dbb7"},"filter":["==","_symbol",5],"minzoom":12},{"id":"SAOI Field","type":"fill","source":"esri","source-layer":"Special area of interest","layout":{},"paint":{"fill-color":"#b0c294"},"filter":["==","_symbol",4],"minzoom":12},{"id":"SAOI Parking","type":"fill","source":"esri","source-layer":"Special area of interest","layout":{},"paint":{"fill-color":"#e5ddc9"},"filter":["==","_symbol",15],"minzoom":12},{"id":"SAOI Sand","type":"fill","source":"esri","source-layer":"Special area of interest","layout":{},"paint":{"fill-color":"#e9ddbb"},"filter":["==","_symbol",6],"minzoom":12},{"id":"SAOI Water","type":"fill","source":"esri","source-layer":"Special area of interest","layout":{},"paint":{"fill-color":"#79a5a0"},"filter":["==","_symbol",7],"minzoom":14},{"id":"Water line medium","type":"line","source":"esri","source-layer":"Water line medium scale","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#79a5a0"},"minzoom":6,"maxzoom":7},{"id":"Water line large","type":"line","source":"esri","source-layer":"Water line large scale","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#79a5a0"},"minzoom":7,"maxzoom":11},{"id":"Water line","type":"line","source":"esri","source-layer":"Water line","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#79a5a0"},"minzoom":11},{"id":"Marine area","type":"fill","source":"esri","source-layer":"Marine area","layout":{},"paint":{"fill-color":"#79a5a0"},"minzoom":4},{"id":"Water area small scale","type":"fill","source":"esri","source-layer":"Water area small scale","layout":{},"paint":{"fill-color":"#79a5a0"},"minzoom":1,"maxzoom":5},{"id":"Water area medium scale","type":"fill","source":"esri","source-layer":"Water area medium scale","layout":{},"paint":{"fill-color":"#79a5a0"},"minzoom":5,"maxzoom":7},{"id":"Water area large scale","type":"fill","source":"esri","source-layer":"Water area large scale","layout":{},"paint":{"fill-color":"#79a5a0"},"minzoom":7,"maxzoom":11},{"id":"Water area","type":"fill","source":"esri","source-layer":"Water area","layout":{},"paint":{"fill-color":"#79a5a0"},"minzoom":11},{"id":"Building","type":"fill","source":"esri","source-layer":"Building","layout":{},"paint":{"fill-color":"#e5ddc9"},"minzoom":15},{"id":"Railroad","type":"line","source":"esri","source-layer":"Railroad","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#cfc5ae","line-width":1},"minzoom":12},{"id":"Trail","type":"line","source":"esri","source-layer":"Trail or path","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#d8ccb0"},"minzoom":14},{"id":"Road tunnel 4WD","type":"line","source":"esri","source-layer":"Road tunnel","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#fbf7ec","line-width":{"base":1.2,"stops":[[13,0.6],[18,6]]},"line-opacity":0.5},"filter":["==","_symbol",10],"minzoom":13},{"id":"Road tunnel Pedestrian","type":"line","source":"esri","source-layer":"Road tunnel","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#fbf7ec","line-width":{"base":1.2,"stops":[[15,1],[18,3]]},"line-opacity":0.5},"filter":["==","_symbol",9],"minzoom":15},{"id":"Road tunnel Service","type":"line","source":"esri","source-layer":"Road tunnel","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#fbf7ec","line-width":{"base":1.2,"stops":[[13,0.8],[18,7]]},"line-opacity":0.5},"filter":["==","_symbol",8],"minzoom":13},{"id":"Road tunnel Local","type":"line","source":"esri","source-layer":"Road tunnel","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#fbf7ec","line-width":{"base":1.2,"stops":[[11,0.6],[14,2.2],[18,15]]},"line-opacity":0.5},"filter":["==","_symbol",7],"minzoom":11},{"id":"Road tunnel Minor ramp","type":"line","source":"esri","source-layer":"Road tunnel","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#fbf7ec","line-width":{"base":1.2,"stops":[[11,0.6],[14,2.5],[18,15]]},"line-opacity":0.5},"filter":["==","_symbol",6],"minzoom":11},{"id":"Road tunnel Minor","type":"line","source":"esri","source-layer":"Road tunnel","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#fbf7ec","line-width":{"base":1.2,"stops":[[10,0.8],[14,4],[18,16]]},"line-opacity":0.5},"filter":["==","_symbol",5],"minzoom":10},{"id":"Road tunnel Major ramp","type":"line","source":"esri","source-layer":"Road tunnel","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#e0cdae","line-width":{"base":1.2,"stops":[[9,0.8],[14,4],[18,16]]},"line-opacity":0.5},"filter":["==","_symbol",4],"minzoom":9},{"id":"Road tunnel Major","type":"line","source":"esri","source-layer":"Road tunnel","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#e0cdae","line-width":{"base":1.2,"stops":[[8,0.7],[11,2],[14,6],[18,18]]},"line-opacity":0.5},"filter":["==","_symbol",3],"minzoom":8},{"id":"Road tunnel Freeway ramp","type":"line","source":"esri","source-layer":"Road tunnel","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#e0cdae","line-width":{"base":1.2,"stops":[[9,0.6],[14,5],[18,20]]},"line-opacity":0.5},"filter":["==","_symbol",2],"minzoom":9},{"id":"Road tunnel Highway","type":"line","source":"esri","source-layer":"Road tunnel","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#e0cdae","line-width":{"base":1.2,"stops":[[7,0.6],[11,3],[14,7],[18,24]]},"line-opacity":0.5},"filter":["==","_symbol",1],"minzoom":7},{"id":"Road tunnel Freeway","type":"line","source":"esri","source-layer":"Road tunnel","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#e0cdae","line-width":{"base":1.2,"stops":[[5,0.4],[11,4],[14,8],[18,26]]},"line-opacity":0.5},"filter":["==","_symbol",0],"minzoom":5},{"id":"Road 4WD","type":"line","source":"esri","source-layer":"Road","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#fbf7ec","line-width":{"base":1.2,"stops":[[13,0.6],[18,6]]}},"filter":["==","_symbol",10],"minzoom":13},{"id":"Road Pedestrian","type":"line","source":"esri","source-layer":"Road","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#fbf7ec","line-width":{"base":1.2,"stops":[[15,1],[18,3]]}},"filter":["==","_symbol",9],"minzoom":15},{"id":"Road Service","type":"line","source":"esri","source-layer":"Road","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#fbf7ec","line-width":{"base":1.2,"stops":[[13,0.8],[18,7]]}},"filter":["==","_symbol",8],"minzoom":13},{"id":"Road Local","type":"line","source":"esri","source-layer":"Road","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#fbf7ec","line-width":{"base":1.2,"stops":[[11,0.6],[14,2.2],[18,15]]}},"filter":["==","_symbol",7],"minzoom":11},{"id":"Road Minor ramp","type":"line","source":"esri","source-layer":"Road","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#fbf7ec","line-width":{"base":1.2,"stops":[[11,0.6],[14,2.5],[18,15]]}},"filter":["==","_symbol",6],"minzoom":11},{"id":"Road Minor","type":"line","source":"esri","source-layer":"Road","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#fbf7ec","line-width":{"base":1.2,"stops":[[10,0.8],[14,4],[18,16]]}},"filter":["==","_symbol",5],"minzoom":10},{"id":"Road Major ramp","type":"line","source":"esri","source-layer":"Road","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#e0cdae","line-width":{"base":1.2,"stops":[[9,0.8],[14,4],[18,16]]}},"filter":["==","_symbol",4],"minzoom":9},{"id":"Road Major","type":"line","source":"esri","source-layer":"Road","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#e0cdae","line-width":{"base":1.2,"stops":[[8,0.7],[11,2],[14,6],[18,18]]}},"filter":["==","_symbol",3],"minzoom":8},{"id":"Road Freeway ramp","type":"line","source":"esri","source-layer":"Road","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#e0cdae","line-width":{"base":1.2,"stops":[[9,0.6],[14,5],[18,20]]}},"filter":["==","_symbol",2],"minzoom":9},{"id":"Road Highway","type":"line","source":"esri","source-layer":"Road","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#e0cdae","line-width":{"base":1.2,"stops":[[7,0.6],[11,3],[14,7],[18,24]]}},"filter":["==","_symbol",1],"minzoom":7},{"id":"Road Freeway","type":"line","source":"esri","source-layer":"Road","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#e0cdae","line-width":{"base":1.2,"stops":[[5,0.4],[11,4],[14,8],[18,26]]}},"filter":["==","_symbol",0],"minzoom":5},{"id":"Boundary Country","type":"line","source":"esri","source-layer":"Boundary line","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#c6bda6","line-width":0.8,"line-dasharray":[6,4]},"filter":["==","_symbol",0]},{"id":"Boundary State","type":"line","source":"esri","source-layer":"Boundary line","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#c6bda6","line-width":0.8,"line-dasharray":[6,4]},"filter":["==","_symbol",1]},{"id":"Boundary County","type":"line","source":"esri","source-layer":"Boundary line","layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#c6bda6","line-width":0.8,"line-dasharray":[6,4]},"filter":["==","_symbol",2]}]};
+window.onerror=(m)=>{document.getElementById("msg").textContent="Error: "+m};
+// Edit or add templates here
+const templates = [
+ {name:"Cream and sage", route:"#f07f5a", width:4, bg:"#f8f1e3", ink:"#26332a",
+  base:()=>L.maplibreGL({style:creamStyle, attribution:"Esri"})},
+ {name:"Night", route:"#ffc857", width:3, bg:"#1d2224", ink:"#eee",
+  base:()=>L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,attribution:"Esri"})}
+];
+let maps=[], data=null, stats="";
+const $=id=>document.getElementById(id);
+const title=()=>$("title").value.trim()||"My route";
+
+function lines(geo){
+  return geo.features.flatMap(f=>{const g=f.geometry;
+    return !g?[]:g.type==="LineString"?[g.coordinates]:g.type==="MultiLineString"?g.coordinates:[];});
+}
+function summarize(segs){
+  let m=0,up=0,hasEle=false;
+  for(const s of segs) for(let i=1;i<s.length;i++){
+    const a=s[i-1],b=s[i];
+    m+=L.latLng(a[1],a[0]).distanceTo([b[1],b[0]]);
+    if(a[2]!=null&&b[2]!=null){hasEle=true; up+=Math.max(0,b[2]-a[2]);}
+  }
+  return `${(m/1000).toFixed(1)} km`+(hasEle?`, about ${Math.round(up)} m climbed`:"");
+}
+function draw(){
+  maps.forEach(m=>m.remove()); maps=[]; $("maps").innerHTML="";
+  const segs=lines(data);
+  const figs=templates.map(t=>{
+    const fig=document.createElement("figure");
+    fig.style.cssText=`background:${t.bg};color:${t.ink}`;
+    fig.innerHTML=`<div class="map" aria-label="${t.name} map"></div><figcaption><span></span><small></small></figcaption>`;
+    fig.querySelector("span").textContent=title();
+    fig.querySelector("small").textContent=stats;
+    $("maps").append(fig);
+    return fig;
+  });
+  templates.forEach((t,i)=>{
+    const fig=figs[i];
+    const map=L.map(fig.firstChild,{zoomSnap:.25});
+    const route=L.geoJSON(data,{filter:f=>f.geometry&&f.geometry.type.includes("LineString"),
+      style:{color:t.route,weight:t.width}});
+    map.fitBounds(route.getBounds(),{padding:[24,24]});
+    t.base().addTo(map); route.addTo(map);
+    map.eachLayer(l=>{
+      if(l.getMaplibreMap) l.getMaplibreMap().on("error",ev=>$("msg").textContent="Basemap error: "+ev.error.message);
+      else if(l instanceof L.TileLayer) l.on("tileerror",()=>$("msg").textContent="Some map tiles didn't load.");
+    });
+    const first=segs[0][0], last=segs.at(-1).at(-1);
+    for(const p of [first,last]) L.circleMarker([p[1],p[0]],{radius:6,color:"#fff",weight:2,fillColor:t.route,fillOpacity:1}).addTo(map);
+    maps.push(map);
+  });
+}
+$("file").onchange=async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  try{
+    const xml=new DOMParser().parseFromString(await file.text(),"text/xml");
+    const geo=toGeoJSON.gpx(xml);
+    const segs=lines(geo).filter(s=>s.length>1);
+    if(!segs.length) throw new Error("no track");
+    data=geo; if(!$("title").value) $("title").value=geo.features[0].properties.name||""; stats=summarize(segs); $("msg").textContent=""; draw();
+  }catch(err){
+    console.error(err);
+    $("msg").textContent="Couldn't draw that file. Check that it is a GPX file with a track or route.";
+  }
+};
+$("title").oninput=()=>document.querySelectorAll("figcaption span").forEach(s=>s.textContent=title());
+</script></body></html>
